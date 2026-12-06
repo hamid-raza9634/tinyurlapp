@@ -1,35 +1,39 @@
 
 import mongoose from "mongoose";
 
-const uri: string = process.env.MONGODB_URI || "";
+const MONGODB_URI: string = process.env.MONGODB_URI ?? "";
 
-if (!uri) {
-  throw new Error("MONGODB_URI is missing from environment variables");
+if (!MONGODB_URI) {
+  throw new Error(
+    "Please define the MONGODB_URI environment variable in Vercel or .env.local"
+  );
 }
 
-type Cache = {
+type MongooseCache = {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
 };
 
-const globalWithMongo = globalThis as typeof globalThis & {
-  mongo?: Cache;
-};
+declare global {
+  // eslint-disable-next-line no-var
+  var mongooseCache: MongooseCache | undefined;
+}
 
-const cached = globalWithMongo.mongo ?? {
-  conn: null,
-  promise: null,
-};
+const cached: MongooseCache =
+  global.mongooseCache ?? {
+    conn: null,
+    promise: null,
+  };
 
-globalWithMongo.mongo = cached;
+global.mongooseCache = cached;
 
-export async function db() {
+export async function db(): Promise<typeof mongoose> {
   if (cached.conn) {
     return cached.conn;
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, {
+    cached.promise = mongoose.connect(MONGODB_URI, {
       bufferCommands: false,
       serverSelectionTimeoutMS: 10000,
     });
