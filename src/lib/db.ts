@@ -1,1 +1,45 @@
-import mongoose from "mongoose";const uri=process.env.MONGODB_URI;if(!uri)throw new Error("MONGODB_URI missing in .env.local");type Cache={conn:typeof mongoose|null;promise:Promise<typeof mongoose>|null};const g=globalThis as typeof globalThis&{mongo?:Cache};const c=g.mongo??{conn:null,promise:null};g.mongo=c;export async function db(){if(c.conn)return c.conn;if(!c.promise)c.promise=mongoose.connect(uri,{bufferCommands:false,serverSelectionTimeoutMS:10000});try{c.conn=await c.promise;return c.conn}catch(e){c.promise=null;throw e}}
+
+import mongoose from "mongoose";
+
+const uri: string = process.env.MONGODB_URI || "";
+
+if (!uri) {
+  throw new Error("MONGODB_URI is missing from environment variables");
+}
+
+type Cache = {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+};
+
+const globalWithMongo = globalThis as typeof globalThis & {
+  mongo?: Cache;
+};
+
+const cached = globalWithMongo.mongo ?? {
+  conn: null,
+  promise: null,
+};
+
+globalWithMongo.mongo = cached;
+
+export async function db() {
+  if (cached.conn) {
+    return cached.conn;
+  }
+
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(uri, {
+      bufferCommands: false,
+      serverSelectionTimeoutMS: 10000,
+    });
+  }
+
+  try {
+    cached.conn = await cached.promise;
+    return cached.conn;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
+}
