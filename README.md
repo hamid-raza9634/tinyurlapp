@@ -1,39 +1,68 @@
-# LINKORA
+# Linkora — Full-stack URL Shortener
 
-A single Next.js application using MongoDB Atlas and Mongoose.
+A Next.js URL shortener with a premium dashboard, MongoDB persistence, short-link redirects, click counting, copy actions, search, and link deletion.
 
-## Implemented
-- Responsive SaaS landing page and dashboard UI
-- User registration, login, logout
-- bcrypt password hashing and signed HTTP-only session cookies
-- Protected dashboard; URL operations scoped to signed-in user
-- Short URL generation, unique short-code index, custom aliases
-- HTTP 302 redirects and real click counter/event records
-- Protected admin overview and bootstrap script
+## Requirements
 
-## Not included in this release
-Password reset, email verification, billing/payment processing, advanced analytics charts, QR download UI, geo-IP analytics, distributed rate limiting, admin moderation/settings/audit log. This is not security-audited and is not a claim that every enterprise feature is complete.
+- Node.js 18.17+ (Node.js 20 LTS recommended)
+- npm
+- MongoDB Atlas database (or a compatible MongoDB instance)
 
-## Setup
-1. Install Node.js 20 LTS.
-2. Extract the ZIP and open the LINKORA folder in VS Code.
-3. Run `npm install`.
-4. Copy `.env.example` to `.env.local`.
-5. Add your Atlas URI, a 32+ character AUTH_SECRET, and app URL.
-6. Run `npm run dev` and open http://localhost:3000.
-7. Register at `/register`, sign in at `/login`, then create links at `/dashboard`.
+## Run locally
 
-## Atlas
-Create a cluster, database user with read/write access, and allow your current IP in Network Access. Copy the Node.js connection URI and include `/linkora` as database name before query parameters. URL-encode special characters in the DB password. Keep `.env.local` secret.
+1. Extract the ZIP and open this folder in a terminal.
+2. Install dependencies:
 
-## Admin
-Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters), then run `npm run admin:create`. Log in with that account. Never expose bootstrap as a public API.
+   ```bash
+   npm install
+   ```
 
-## Checks
-Run `npm run typecheck`, `npm run lint`, and `npm run build`. These checks and real Atlas/browser tests have not been executed in the generation environment; run them locally before deployment.
+3. Copy `.env.example` to `.env.local`.
+4. Set `MONGODB_URI` to your MongoDB connection string.
+5. Set `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
+6. Start the development server:
 
-## Vercel
-Push to a private GitHub repo, import it in Vercel, add all env vars, set NEXT_PUBLIC_APP_URL to the deployed HTTPS domain, deploy, and configure Atlas network access. Run admin bootstrap from a trusted terminal against the intended database.
+   ```bash
+   npm run dev
+   ```
 
-## Notes
-The previous duplicate-key issue came from an old `shorturl` field/index mismatch. This schema writes a required `shortCode` field and has a unique index on it. If your old Atlas collection has legacy fields/indexes, back up before migration; do not blindly delete the database. For login persistence, use one hostname consistently (localhost vs 127.0.0.1), allow cookies, and keep AUTH_SECRET stable.
+7. Visit http://localhost:3000.
+
+## MongoDB Atlas setup
+
+1. Create a MongoDB Atlas project and database cluster.
+2. Create a database user and password.
+3. In Network Access, allow access from your deployment environment. For Vercel, Atlas documents the appropriate network access options; avoid leaving broad access enabled unless you understand the security implications.
+4. Copy the driver's connection string and replace the username, password, and database name.
+5. Put the URI in `.env.local` as `MONGODB_URI`.
+
+Do not commit `.env.local` or share database credentials.
+
+## Deploy to Vercel
+
+1. Push this project to a private GitHub repository.
+2. Import the repository into Vercel.
+3. Add `MONGODB_URI` and `NEXT_PUBLIC_APP_URL` under Project Settings → Environment Variables.
+4. Set `NEXT_PUBLIC_APP_URL` to your final HTTPS domain, for example `https://links.example.com` (no trailing slash).
+5. Deploy. Redeploy after changing environment variables.
+
+Vercel uses the included Next.js configuration and automatically detects the build command.
+
+## Features
+
+- Create short URLs with collision-resistant random codes.
+- Redirect short codes using HTTP 302.
+- Increment click counters on each redirect.
+- Dashboard overview with total links and clicks.
+- Search links by destination or short code.
+- Copy short links and open destinations.
+- Delete links.
+- Responsive sidebar/dashboard layout.
+
+## Important scope and production notes
+
+- This starter is a working single-workspace dashboard. It does not include user accounts, multi-tenant ownership, custom aliases, paid subscriptions, or detailed per-visitor analytics.
+- The dashboard currently lists all links in the database. Do not expose this version publicly as a multi-user service without adding authentication, ownership checks, abuse controls, and per-user authorization.
+- Add rate limiting, abuse reporting, URL reputation checks, and monitoring before operating a public URL-shortening service.
+- Click totals count redirects; they are not unique visitor counts.
+- `npm run build` should be run locally and in CI before production deployment.
